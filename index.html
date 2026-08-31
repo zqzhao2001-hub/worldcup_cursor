@@ -1,0 +1,1551 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WCGF - 2026世界杯荣耀旗帜</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #1a472a;
+            --secondary: #2d5a3d;
+            --gold: #d4af37;
+            --silver: #c0c0c0;
+            --bronze: #cd7f32;
+            --bg-dark: #0f1f17;
+            --bg-card: #1a2f23;
+            --text: #ffffff;
+            --text-muted: #a0b0a8;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(180deg, var(--bg-dark) 0%, #0a1a10 100%);
+            min-height: 100vh;
+            color: var(--text);
+        }
+
+        /* 导航栏 */
+        .navbar {
+            background: rgba(26, 47, 35, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.3);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--gold), #f4cf67);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .logo-text {
+            font-size: 24px;
+            font-weight: bold;
+            background: linear-gradient(90deg, var(--gold), #f4cf67);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 30px;
+        }
+
+        .nav-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 14px;
+            transition: color 0.3s;
+            cursor: pointer;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            color: var(--gold);
+        }
+
+        .nav-right {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .pool-badge {
+            background: linear-gradient(135deg, var(--gold), #f4cf67);
+            color: #000;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .connect-btn {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: var(--text);
+            border: 1px solid var(--gold);
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .connect-btn:hover {
+            background: linear-gradient(135deg, var(--secondary), var(--primary));
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.3);
+        }
+
+        .connect-btn.connected {
+            background: linear-gradient(135deg, #2e7d32, #4caf50);
+        }
+
+        /* 主内容区 */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Hero区域 */
+        .hero {
+            text-align: center;
+            padding: 60px 20px;
+            background: linear-gradient(180deg, rgba(212, 175, 55, 0.1) 0%, transparent 100%);
+            border-radius: 20px;
+            margin-bottom: 30px;
+        }
+
+        .hero h1 {
+            font-size: 48px;
+            margin-bottom: 15px;
+            background: linear-gradient(90deg, var(--gold), #fff, var(--gold));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            color: var(--text-muted);
+            font-size: 18px;
+            max-width: 700px;
+            margin: 0 auto 30px;
+        }
+
+        .stats-row {
+            display: flex;
+            justify-content: center;
+            gap: 50px;
+            flex-wrap: wrap;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 36px;
+            font-weight: bold;
+            color: var(--gold);
+        }
+
+        .stat-label {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        /* 页面切换 */
+        .page {
+            display: none;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        /* 筛选栏 */
+        .filter-bar {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-btn {
+            background: var(--bg-card);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: var(--text-muted);
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        .filter-btn:hover, .filter-btn.active {
+            background: var(--primary);
+            border-color: var(--gold);
+            color: var(--text);
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 200px;
+            background: var(--bg-card);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: var(--text);
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--gold);
+        }
+
+        /* 国旗卡片网格 */
+        .flags-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .flag-card {
+            background: var(--bg-card);
+            border-radius: 15px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .flag-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--gold);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .flag-image {
+            width: 100%;
+            height: 140px;
+            object-fit: cover;
+            background: #1a1a2e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .flag-image img {
+            max-width: 120px;
+            max-height: 80px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+        }
+
+        .flag-info {
+            padding: 15px;
+        }
+
+        .flag-name {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .flag-region {
+            color: var(--text-muted);
+            font-size: 12px;
+            margin-bottom: 10px;
+        }
+
+        .flag-stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-bottom: 15px;
+        }
+
+        .flag-price {
+            color: var(--gold);
+            font-weight: bold;
+        }
+
+        .progress-bar {
+            height: 6px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 15px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--gold), #f4cf67);
+            border-radius: 3px;
+            transition: width 0.3s;
+        }
+
+        .mint-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .mint-input {
+            flex: 1;
+            background: rgba(255,255,255,0.1);
+            border: none;
+            color: var(--text);
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 14px;
+            width: 60px;
+        }
+
+        .mint-btn {
+            flex: 2;
+            background: linear-gradient(135deg, var(--gold), #f4cf67);
+            color: #000;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 14px;
+        }
+
+        .mint-btn:hover {
+            transform: scale(1.02);
+            box-shadow: 0 5px 15px rgba(212, 175, 55, 0.4);
+        }
+
+        .mint-btn:disabled {
+            background: #555;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* 我的收藏页 */
+        .my-nfts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .nft-card {
+            background: var(--bg-card);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .nft-card img {
+            max-width: 80px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+        }
+
+        .nft-count {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--gold);
+        }
+
+        .nft-level {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 10px;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+
+        .level-group { background: var(--bronze); color: #fff; }
+        .level-16 { background: var(--silver); color: #000; }
+        .level-8 { background: var(--gold); color: #000; }
+        .level-4 { background: linear-gradient(135deg, #b9f2ff, #69d2e7); color: #000; }
+
+        /* 奖池页面 */
+        .pool-section {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            border: 2px solid var(--gold);
+        }
+
+        .pool-amount {
+            font-size: 64px;
+            font-weight: bold;
+            background: linear-gradient(90deg, var(--gold), #fff, var(--gold));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 20px 0;
+        }
+
+        .claim-btn {
+            background: linear-gradient(135deg, var(--gold), #f4cf67);
+            color: #000;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 30px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .claim-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(212, 175, 55, 0.4);
+        }
+
+        .claim-btn:disabled {
+            background: #555;
+            cursor: not-allowed;
+        }
+
+        /* 排行榜 */
+        .leaderboard {
+            background: var(--bg-card);
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        .leaderboard-header {
+            background: var(--primary);
+            padding: 15px 20px;
+            font-weight: bold;
+        }
+
+        .leaderboard-item {
+            display: flex;
+            align-items: center;
+            padding: 15px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .leaderboard-rank {
+            width: 30px;
+            font-weight: bold;
+            color: var(--gold);
+        }
+
+        .leaderboard-flag {
+            width: 40px;
+            height: 25px;
+            object-fit: cover;
+            margin-right: 15px;
+            box-shadow: 0 1px 5px rgba(0,0,0,0.3);
+        }
+
+        .leaderboard-name {
+            flex: 1;
+        }
+
+        .leaderboard-count {
+            color: var(--gold);
+            font-weight: bold;
+        }
+
+        /* 规则说明 */
+        .rules-section {
+            background: var(--bg-card);
+            border-radius: 15px;
+            padding: 30px;
+            margin-top: 30px;
+        }
+
+        .rules-section h3 {
+            color: var(--gold);
+            margin-bottom: 20px;
+            font-size: 20px;
+        }
+
+        .rule-item {
+            margin-bottom: 20px;
+            padding-left: 20px;
+            border-left: 3px solid var(--gold);
+        }
+
+        .rule-item h4 {
+            margin-bottom: 8px;
+        }
+
+        .rule-item p {
+            color: var(--text-muted);
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        /* Toast提示 */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-card);
+            border: 1px solid var(--gold);
+            padding: 15px 30px;
+            border-radius: 10px;
+            z-index: 2000;
+            display: none;
+        }
+
+        .toast.show {
+            display: block;
+            animation: slideUp 0.3s ease;
+        }
+
+        .toast.success { border-color: #4caf50; }
+        .toast.error { border-color: #f44336; }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translate(-50%, 20px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+
+        /* 弹窗 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 3000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            border: 1px solid var(--gold);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text);
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        .modal-flag {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-flag img {
+            max-width: 150px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+        }
+
+        .modal-info {
+            margin-bottom: 20px;
+        }
+
+        .modal-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .modal-label {
+            color: var(--text-muted);
+        }
+
+        .modal-value {
+            font-weight: bold;
+        }
+
+        .modal-mint-controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .qty-btn {
+            width: 40px;
+            height: 40px;
+            background: var(--primary);
+            border: 1px solid var(--gold);
+            color: var(--text);
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 20px;
+        }
+
+        .qty-display {
+            font-size: 24px;
+            font-weight: bold;
+            width: 60px;
+            text-align: center;
+        }
+
+        .modal-total {
+            text-align: center;
+            font-size: 18px;
+            margin-bottom: 20px;
+        }
+
+        .modal-total span {
+            color: var(--gold);
+            font-weight: bold;
+            font-size: 24px;
+        }
+
+        .modal-mint-btn {
+            width: 100%;
+            background: linear-gradient(135deg, var(--gold), #f4cf67);
+            color: #000;
+            border: none;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .modal-mint-btn:hover {
+            transform: scale(1.02);
+        }
+
+        .modal-mint-btn:disabled {
+            background: #555;
+            cursor: not-allowed;
+        }
+
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .navbar {
+                flex-wrap: wrap;
+                gap: 15px;
+            }
+
+            .nav-links {
+                order: 3;
+                width: 100%;
+                justify-content: center;
+            }
+
+            .hero h1 {
+                font-size: 32px;
+            }
+
+            .stats-row {
+                gap: 30px;
+            }
+
+            .stat-value {
+                font-size: 28px;
+            }
+
+            .pool-amount {
+                font-size: 40px;
+            }
+        }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-state h3 {
+            margin-bottom: 10px;
+            color: var(--text);
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <div class="logo">
+            <div class="logo-icon">W</div>
+            <span class="logo-text">WCGF</span>
+        </div>
+        <div class="nav-links">
+            <a class="nav-link active" onclick="showPage('mint')">铸造大厅</a>
+            <a class="nav-link" onclick="showPage('collection')">我的收藏</a>
+            <a class="nav-link" onclick="showPage('pool')">奖池</a>
+            <a class="nav-link" onclick="showPage('rules')">规则</a>
+        </div>
+        <div class="nav-right">
+            <div class="pool-badge" id="navPoolBadge">奖池: 0 BNB</div>
+            <button class="connect-btn" id="connectBtn" onclick="connectWallet()">连接 OKX 钱包</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Hero区域 -->
+        <div class="hero">
+            <h1>2026 世界杯荣耀旗帜</h1>
+            <p>铸造你支持的国家队NFT，见证荣耀进化。持有冠军国旗，瓜分巨额奖池!</p>
+            <div class="stats-row">
+                <div class="stat-item">
+                    <div class="stat-value" id="totalMinted">0</div>
+                    <div class="stat-label">已铸造总量</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="currentPrice">0.0001 BNB</div>
+                    <div class="stat-label" id="priceLabel">铸造价格</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="totalPool">0 BNB</div>
+                    <div class="stat-label">奖池总额</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 铸造大厅页面 -->
+        <div class="page active" id="page-mint">
+            <div class="filter-bar">
+                <button class="filter-btn active" data-filter="all">全部</button>
+                <button class="filter-btn" data-filter="europe">欧洲</button>
+                <button class="filter-btn" data-filter="southamerica">南美</button>
+                <button class="filter-btn" data-filter="asia">亚洲</button>
+                <button class="filter-btn" data-filter="africa">非洲</button>
+                <button class="filter-btn" data-filter="concacaf">中北美</button>
+                <input type="text" class="search-input" id="searchInput" placeholder="搜索国家...">
+            </div>
+            <div class="flags-grid" id="flagsGrid"></div>
+        </div>
+
+        <!-- 我的收藏页面 -->
+        <div class="page" id="page-collection">
+            <h2 style="margin-bottom: 20px;">我的收藏</h2>
+            <div id="myNftsContainer">
+                <div class="empty-state" id="emptyCollection">
+                    <h3>暂无NFT</h3>
+                    <p>请先连接钱包并铸造国旗NFT</p>
+                </div>
+                <div class="my-nfts-grid" id="myNftsGrid"></div>
+            </div>
+        </div>
+
+        <!-- 奖池页面 -->
+        <div class="page" id="page-pool">
+            <div class="pool-section">
+                <h2>冠军奖池</h2>
+                <div class="pool-amount" id="poolAmount">0 BNB</div>
+                <p style="color: var(--text-muted); margin-bottom: 20px;">
+                    世界杯决赛结束后，持有冠军国家NFT的用户将按持有比例瓜分奖池
+                </p>
+                <div id="claimSection" style="display: none;">
+                    <p style="margin-bottom: 15px;">你可领取: <span id="claimableAmount" style="color: var(--gold); font-weight: bold;">0 BNB</span></p>
+                    <button class="claim-btn" id="claimBtn" onclick="claimReward()">领取奖励</button>
+                </div>
+                <div id="championInfo" style="margin-top: 20px; display: none;">
+                    <p>冠军队伍: <span id="championName" style="color: var(--gold); font-weight: bold;"></span></p>
+                </div>
+            </div>
+
+            <h3 style="margin-bottom: 20px;">铸造热度排行</h3>
+            <div class="leaderboard" id="leaderboard">
+                <div class="leaderboard-header">排名</div>
+            </div>
+        </div>
+
+        <!-- 规则页面 -->
+        <div class="page" id="page-rules">
+            <div class="rules-section">
+                <h3>游戏规则</h3>
+                
+                <div class="rule-item">
+                    <h4>1. 铸造规则</h4>
+                    <p>- 每个国家队限量 100 枚国旗NFT<br>
+                       - 铸造价格: 0.0001 BNB<br>
+                       - 每次仅可铸造 1 枚NFT</p>
+                </div>
+                
+                <div class="rule-item">
+                    <h4>2. 动态进化</h4>
+                    <p>- 小组赛级: 初始状态，普通国旗样式<br>
+                       - 16强级: 铜色光环效果<br>
+                       - 8强级: 银色边框特效<br>
+                       - 4强级: 金色边框特效<br>
+                       - 冠军级: 钻石特效</p>
+                </div>
+                
+                <div class="rule-item">
+                    <h4>3. 冠军奖池</h4>
+                    <p>- 每次铸造费用的 30% 自动注入奖池<br>
+                       - 世界杯决赛结束后开放领奖<br>
+                       - 只有持有冠军国家NFT的用户可以领取<br>
+                       - 按持有数量比例瓜分奖池</p>
+                </div>
+                
+                <div class="rule-item">
+                    <h4>4. 温馨提示</h4>
+                    <p>- 选择热门强队(如巴西、法国)夺冠概率高，但瓜分人数多<br>
+                       - 选择黑马队伍一旦夺冠，单体收益极高<br>
+                       - 合理配置，享受世界杯与Web3的双重乐趣</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 铸造弹窗 -->
+    <div class="modal" id="mintModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span class="modal-title">铸造国旗NFT</span>
+                <button class="modal-close" onclick="closeMintModal()">&times;</button>
+            </div>
+            <div class="modal-flag">
+                <img id="modalFlag" src="" alt="">
+            </div>
+            <div class="modal-info">
+                <div class="modal-row">
+                    <span class="modal-label">国家</span>
+                    <span class="modal-value" id="modalCountry"></span>
+                </div>
+                <div class="modal-row">
+                    <span class="modal-label">单价</span>
+                    <span class="modal-value" id="modalPrice"></span>
+                </div>
+                <div class="modal-row">
+                    <span class="modal-label">剩余数量</span>
+                    <span class="modal-value" id="modalRemaining"></span>
+                </div>
+            </div>
+            <div class="modal-mint-controls" style="display:none;">
+                <button class="qty-btn" onclick="changeQty(-1)">-</button>
+                <span class="qty-display" id="mintQty">1</span>
+                <button class="qty-btn" onclick="changeQty(1)">+</button>
+            </div>
+            <div class="modal-total">
+                总计: <span id="modalTotal">0.01 BNB</span>
+            </div>
+            <button class="modal-mint-btn" id="modalMintBtn" onclick="executeMint()">确认铸造</button>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // 合约配置 (部署后需要更新地址)
+        const CONTRACT_ADDRESS = '0xAd7565aa48b46E96FC0442d9618eA68509f7eE6B';
+        
+        // 合约ABI (简化版)
+        const CONTRACT_ABI = [
+            "function mintFlag(uint256 teamId, uint256 amount) payable",
+            "function batchMintFlags(uint256[] teamIds, uint256[] amounts) payable",
+            "function claimReward()",
+            "function balanceOf(address account, uint256 id) view returns (uint256)",
+            "function getUserNFTs(address user) view returns (uint256[] teamIds, uint256[] balances)",
+            "function getCurrentPrice() view returns (uint256)",
+            "function getRemainingSupply(uint256 teamId) view returns (uint256)",
+            "function getBatchRemainingSupply(uint256[] teamIds) view returns (uint256[])",
+            "function getClaimableReward(address user) view returns (uint256)",
+            "function prizePool() view returns (uint256)",
+            "function isEarlyBird() view returns (bool)",
+            "function championTeamId() view returns (uint256)",
+            "function claimEnabled() view returns (bool)",
+            "function teamMintedCount(uint256 teamId) view returns (uint256)"
+        ];
+
+        // BSC网络配置
+        const BSC_CHAIN_ID = '0x38';
+        const BSC_CONFIG = {
+            chainId: BSC_CHAIN_ID,
+            chainName: 'BNB Smart Chain',
+            nativeCurrency: { name: 'BNB', symbol: 'BNB', decimals: 18 },
+            rpcUrls: ['https://bsc-dataseed.binance.org/'],
+            blockExplorerUrls: ['https://bscscan.com/']
+        };
+
+        // 48个参赛国数据
+        const TEAMS = [
+            // 欧洲 (16)
+            { id: 1, name: '德国', nameEn: 'Germany', code: 'de', region: 'europe' },
+            { id: 2, name: '法国', nameEn: 'France', code: 'fr', region: 'europe' },
+            { id: 3, name: '西班牙', nameEn: 'Spain', code: 'es', region: 'europe' },
+            { id: 4, name: '英格兰', nameEn: 'England', code: 'gb', region: 'europe' },
+            { id: 5, name: '葡萄牙', nameEn: 'Portugal', code: 'pt', region: 'europe' },
+            { id: 6, name: '荷兰', nameEn: 'Netherlands', code: 'nl', region: 'europe' },
+            { id: 7, name: '比利时', nameEn: 'Belgium', code: 'be', region: 'europe' },
+            { id: 8, name: '意大利', nameEn: 'Italy', code: 'it', region: 'europe' },
+            { id: 9, name: '克罗地亚', nameEn: 'Croatia', code: 'hr', region: 'europe' },
+            { id: 10, name: '瑞士', nameEn: 'Switzerland', code: 'ch', region: 'europe' },
+            { id: 11, name: '丹麦', nameEn: 'Denmark', code: 'dk', region: 'europe' },
+            { id: 12, name: '奥地利', nameEn: 'Austria', code: 'at', region: 'europe' },
+            { id: 13, name: '波兰', nameEn: 'Poland', code: 'pl', region: 'europe' },
+            { id: 14, name: '塞尔维亚', nameEn: 'Serbia', code: 'rs', region: 'europe' },
+            { id: 15, name: '乌克兰', nameEn: 'Ukraine', code: 'ua', region: 'europe' },
+            { id: 16, name: '土耳其', nameEn: 'Turkey', code: 'tr', region: 'europe' },
+            
+            // 南美 (6)
+            { id: 17, name: '巴西', nameEn: 'Brazil', code: 'br', region: 'southamerica' },
+            { id: 18, name: '阿根廷', nameEn: 'Argentina', code: 'ar', region: 'southamerica' },
+            { id: 19, name: '乌拉圭', nameEn: 'Uruguay', code: 'uy', region: 'southamerica' },
+            { id: 20, name: '哥伦比亚', nameEn: 'Colombia', code: 'co', region: 'southamerica' },
+            { id: 21, name: '厄瓜多尔', nameEn: 'Ecuador', code: 'ec', region: 'southamerica' },
+            { id: 22, name: '智利', nameEn: 'Chile', code: 'cl', region: 'southamerica' },
+            
+            // 亚洲 (8)
+            { id: 23, name: '日本', nameEn: 'Japan', code: 'jp', region: 'asia' },
+            { id: 24, name: '韩国', nameEn: 'South Korea', code: 'kr', region: 'asia' },
+            { id: 25, name: '沙特阿拉伯', nameEn: 'Saudi Arabia', code: 'sa', region: 'asia' },
+            { id: 26, name: '伊朗', nameEn: 'Iran', code: 'ir', region: 'asia' },
+            { id: 27, name: '澳大利亚', nameEn: 'Australia', code: 'au', region: 'asia' },
+            { id: 28, name: '卡塔尔', nameEn: 'Qatar', code: 'qa', region: 'asia' },
+            { id: 29, name: '阿联酋', nameEn: 'UAE', code: 'ae', region: 'asia' },
+            { id: 30, name: '乌兹别克斯坦', nameEn: 'Uzbekistan', code: 'uz', region: 'asia' },
+            
+            // 非洲 (9)
+            { id: 31, name: '摩洛哥', nameEn: 'Morocco', code: 'ma', region: 'africa' },
+            { id: 32, name: '塞内加尔', nameEn: 'Senegal', code: 'sn', region: 'africa' },
+            { id: 33, name: '尼日利亚', nameEn: 'Nigeria', code: 'ng', region: 'africa' },
+            { id: 34, name: '喀麦隆', nameEn: 'Cameroon', code: 'cm', region: 'africa' },
+            { id: 35, name: '加纳', nameEn: 'Ghana', code: 'gh', region: 'africa' },
+            { id: 36, name: '埃及', nameEn: 'Egypt', code: 'eg', region: 'africa' },
+            { id: 37, name: '阿尔及利亚', nameEn: 'Algeria', code: 'dz', region: 'africa' },
+            { id: 38, name: '突尼斯', nameEn: 'Tunisia', code: 'tn', region: 'africa' },
+            { id: 39, name: '科特迪瓦', nameEn: 'Ivory Coast', code: 'ci', region: 'africa' },
+            
+            // 中北美加勒比 (6)
+            { id: 40, name: '美国', nameEn: 'USA', code: 'us', region: 'concacaf' },
+            { id: 41, name: '墨西哥', nameEn: 'Mexico', code: 'mx', region: 'concacaf' },
+            { id: 42, name: '加拿大', nameEn: 'Canada', code: 'ca', region: 'concacaf' },
+            { id: 43, name: '哥斯达黎加', nameEn: 'Costa Rica', code: 'cr', region: 'concacaf' },
+            { id: 44, name: '牙买加', nameEn: 'Jamaica', code: 'jm', region: 'concacaf' },
+            { id: 45, name: '巴拿马', nameEn: 'Panama', code: 'pa', region: 'concacaf' },
+            
+            // 大洋洲 + 附加赛 (3)
+            { id: 46, name: '新西兰', nameEn: 'New Zealand', code: 'nz', region: 'concacaf' },
+            { id: 47, name: '巴拉圭', nameEn: 'Paraguay', code: 'py', region: 'southamerica' },
+            { id: 48, name: '委内瑞拉', nameEn: 'Venezuela', code: 've', region: 'southamerica' }
+        ];
+
+        // 区域名称映射
+        const REGION_NAMES = {
+            'europe': '欧洲',
+            'southamerica': '南美',
+            'asia': '亚洲',
+            'africa': '非洲',
+            'concacaf': '中北美'
+        };
+
+        // 全局变量
+        let provider = null;
+        let signer = null;
+        let contract = null;
+        let currentAccount = null;
+        let currentPrice = null;
+        let isEarlyBird = true;
+        let isFree = false;
+        let mintPrice = 0.0001;
+        let selectedTeam = null;
+        let mintQuantity = 1;
+        let teamSupplies = {};
+
+        // 获取国旗图片URL
+        function getFlagUrl(code) {
+            return `https://hatscripts.github.io/circle-flags/flags/${code}.svg`;
+        }
+
+        // 页面切换
+        function showPage(pageName) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+            document.getElementById(`page-${pageName}`).classList.add('active');
+            document.querySelector(`.nav-link[onclick="showPage('${pageName}')"]`).classList.add('active');
+            
+            if (pageName === 'collection' && currentAccount) {
+                loadMyNFTs();
+            } else if (pageName === 'pool') {
+                loadPoolData();
+            }
+        }
+
+        // 获取钱包Provider
+        function getWalletProvider() {
+            // 优先使用OKX钱包
+            if (window.okxwallet) {
+                return window.okxwallet;
+            }
+            // 其次使用ethereum (MetaMask或其他)
+            if (window.ethereum) {
+                return window.ethereum;
+            }
+            return null;
+        }
+
+        // 连接钱包
+        async function connectWallet() {
+            const walletProvider = getWalletProvider();
+            
+            if (!walletProvider) {
+                showToast('请安装OKX或MetaMask钱包', 'error');
+                return;
+            }
+
+            try {
+                const btn = document.getElementById('connectBtn');
+                btn.disabled = true;
+                btn.textContent = '连接中...';
+
+                const accounts = await walletProvider.request({ method: 'eth_requestAccounts' });
+                if (accounts.length === 0) throw new Error('未获取到账户');
+
+                currentAccount = accounts[0];
+                provider = new ethers.providers.Web3Provider(walletProvider);
+                
+                // 检查网络
+                const network = await provider.getNetwork();
+                if (network.chainId !== 56) {
+                    try {
+                        await walletProvider.request({
+                            method: 'wallet_switchEthereumChain',
+                            params: [{ chainId: BSC_CHAIN_ID }]
+                        });
+                    } catch (switchError) {
+                        if (switchError.code === 4902) {
+                            await walletProvider.request({
+                                method: 'wallet_addEthereumChain',
+                                params: [BSC_CONFIG]
+                            });
+                        }
+                    }
+                    provider = new ethers.providers.Web3Provider(walletProvider);
+                }
+
+                signer = provider.getSigner();
+                contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+
+                btn.textContent = formatAddress(currentAccount);
+                btn.classList.add('connected');
+                showToast('钱包连接成功', 'success');
+
+                // 加载合约数据
+                await loadContractData();
+
+            } catch (error) {
+                console.error(error);
+                showToast('连接失败: ' + error.message, 'error');
+                document.getElementById('connectBtn').textContent = '连接钱包';
+            } finally {
+                document.getElementById('connectBtn').disabled = false;
+            }
+        }
+
+        // 加载合约数据
+        async function loadContractData() {
+            if (!contract) return;
+
+            try {
+                // 获取价格和状态
+                const [price, earlyBird, pool] = await Promise.all([
+                    contract.getCurrentPrice(),
+                    contract.isEarlyBird(),
+                    contract.prizePool()
+                ]);
+
+                currentPrice = price;
+                isEarlyBird = earlyBird;
+
+                const priceStr = ethers.utils.formatEther(price) + ' BNB';
+                const poolStr = ethers.utils.formatEther(pool) + ' BNB';
+
+                document.getElementById('currentPrice').textContent = priceStr;
+                document.getElementById('priceLabel').textContent = earlyBird ? '早鸟价格' : '正式价格';
+                document.getElementById('totalPool').textContent = poolStr;
+                document.getElementById('navPoolBadge').textContent = '奖池: ' + poolStr;
+                document.getElementById('poolAmount').textContent = poolStr;
+
+                // 加载各队铸造数量
+                await loadTeamSupplies();
+
+            } catch (error) {
+                console.error('加载合约数据失败:', error);
+            }
+        }
+
+        // 从合约加载数据（不需要连接钱包）
+        async function loadDataFromContract() {
+            try {
+                // 使用公共RPC创建只读provider
+                const readProvider = new ethers.providers.JsonRpcProvider('https://bsc-dataseed.binance.org/');
+                const readContract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, readProvider);
+                
+                // 获取价格和奖池
+                const [price, earlyBird, pool] = await Promise.all([
+                    readContract.getCurrentPrice(),
+                    readContract.isEarlyBird(),
+                    readContract.prizePool()
+                ]);
+                
+                const poolStr = ethers.utils.formatEther(pool) + ' BNB';
+                document.getElementById('totalPool').textContent = poolStr;
+                document.getElementById('navPoolBadge').textContent = '奖池: ' + poolStr;
+                document.getElementById('poolAmount').textContent = poolStr;
+                
+                // 加载各队铸造数量
+                const teamIds = TEAMS.map(t => t.id);
+                const supplies = await readContract.getBatchRemainingSupply(teamIds);
+                
+                let totalMinted = 0;
+                TEAMS.forEach((team, i) => {
+                    const remaining = parseInt(supplies[i]);
+                    teamSupplies[team.id] = 100 - remaining;
+                    totalMinted += teamSupplies[team.id];
+                });
+
+                document.getElementById('totalMinted').textContent = totalMinted.toLocaleString();
+                renderFlags();
+                updateLeaderboard();
+                
+                console.log('从合约加载数据成功，总铸造量:', totalMinted);
+
+            } catch (error) {
+                console.error('从合约加载数据失败:', error);
+            }
+        }
+        
+        // 加载各队供应量（需要已连接钱包）
+        async function loadTeamSupplies() {
+            if (!contract) {
+                await loadDataFromContract();
+                return;
+            }
+
+            try {
+                const teamIds = TEAMS.map(t => t.id);
+                const supplies = await contract.getBatchRemainingSupply(teamIds);
+                
+                let totalMinted = 0;
+                TEAMS.forEach((team, i) => {
+                    teamSupplies[team.id] = 100 - parseInt(supplies[i]);
+                    totalMinted += teamSupplies[team.id];
+                });
+
+                document.getElementById('totalMinted').textContent = totalMinted.toLocaleString();
+                renderFlags();
+                updateLeaderboard();
+
+            } catch (error) {
+                console.error('加载供应量失败:', error);
+            }
+        }
+
+        // 渲染国旗卡片
+        function renderFlags(filter = 'all', search = '') {
+            console.log('renderFlags called, filter:', filter);
+            const grid = document.getElementById('flagsGrid');
+            if (!grid) {
+                console.error('flagsGrid not found!');
+                return;
+            }
+            grid.innerHTML = '';
+
+            const filteredTeams = TEAMS.filter(team => {
+                const matchFilter = filter === 'all' || team.region === filter;
+                const matchSearch = search === '' || 
+                    team.name.includes(search) || 
+                    team.nameEn.toLowerCase().includes(search.toLowerCase());
+                return matchFilter && matchSearch;
+            });
+
+            console.log('filteredTeams count:', filteredTeams.length);
+
+            filteredTeams.forEach(team => {
+                const minted = teamSupplies[team.id] || 0;
+                const remaining = 100 - minted;
+                const progress = (minted / 100) * 100;
+                const priceStr = '0.0001 BNB';
+
+                const card = document.createElement('div');
+                card.className = 'flag-card';
+                card.innerHTML = `
+                    <div class="flag-image">
+                        <img src="${getFlagUrl(team.code)}" alt="${team.name}" onerror="this.src='https://via.placeholder.com/120x80?text=${team.code.toUpperCase()}'">
+                    </div>
+                    <div class="flag-info">
+                        <div class="flag-name">${team.name}</div>
+                        <div class="flag-region">${REGION_NAMES[team.region]} | ${team.nameEn}</div>
+                        <div class="flag-stats">
+                            <span>剩余: ${remaining.toLocaleString()}</span>
+                            <span class="flag-price">${priceStr}</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${progress}%"></div>
+                        </div>
+                        <div class="mint-row">
+                            <button class="mint-btn" onclick="openMintModal(${team.id})" style="width:100%" ${remaining === 0 ? 'disabled' : ''}>
+                                ${remaining === 0 ? '已售罄' : '铸造 1 枚'}
+                            </button>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // 打开铸造弹窗
+        function openMintModal(teamId) {
+            selectedTeam = TEAMS.find(t => t.id === teamId);
+            if (!selectedTeam) return;
+
+            mintQuantity = 1;
+            const minted = teamSupplies[teamId] || 0;
+            const remaining = 100 - minted;
+            const priceStr = '0.0001 BNB';
+
+            document.getElementById('modalFlag').src = getFlagUrl(selectedTeam.code);
+            document.getElementById('modalCountry').textContent = selectedTeam.name;
+            document.getElementById('modalPrice').textContent = priceStr;
+            document.getElementById('modalRemaining').textContent = remaining.toLocaleString();
+            document.getElementById('mintQty').textContent = '1';
+            updateModalTotal();
+
+            document.getElementById('mintModal').classList.add('show');
+        }
+
+        // 关闭铸造弹窗
+        function closeMintModal() {
+            document.getElementById('mintModal').classList.remove('show');
+            selectedTeam = null;
+        }
+
+        // 改变数量
+        function changeQty(delta) {
+            const minted = teamSupplies[selectedTeam.id] || 0;
+            const remaining = 100 - minted;
+            const maxQty = Math.min(1, remaining);
+
+            mintQuantity = Math.max(1, Math.min(maxQty, mintQuantity + delta));
+            document.getElementById('mintQty').textContent = mintQuantity;
+            updateModalTotal();
+        }
+
+        // 更新总价
+        function updateModalTotal() {
+            const total = (mintPrice * mintQuantity).toFixed(4);
+            document.getElementById('modalTotal').textContent = total + ' BNB';
+        }
+
+        // 执行铸造
+        async function executeMint() {
+            if (!currentAccount) {
+                showToast('请先连接钱包', 'error');
+                return;
+            }
+
+            if (!selectedTeam) return;
+
+            const btn = document.getElementById('modalMintBtn');
+            btn.disabled = true;
+            btn.textContent = '铸造中...';
+
+            try {
+                const totalCost = ethers.utils.parseEther((mintPrice * mintQuantity).toString());
+
+                const tx = await contract.mintFlag(selectedTeam.id, mintQuantity, {
+                    value: totalCost
+                });
+
+                showToast('交易已提交，等待确认...', 'success');
+                await tx.wait();
+
+                showToast(`成功铸造 ${mintQuantity} 枚 ${selectedTeam.name} NFT!`, 'success');
+                
+                // 更新本地数据：已铸造数量+1
+                teamSupplies[selectedTeam.id] = (teamSupplies[selectedTeam.id] || 0) + mintQuantity;
+                
+                // 更新总铸造量显示
+                let totalMinted = 0;
+                TEAMS.forEach(t => { totalMinted += teamSupplies[t.id] || 0; });
+                document.getElementById('totalMinted').textContent = totalMinted.toLocaleString();
+                
+                // 重新渲染国旗卡片
+                const currentFilter = document.querySelector('.filter-btn.active').dataset.filter;
+                const currentSearch = document.getElementById('searchInput').value;
+                renderFlags(currentFilter, currentSearch);
+                updateLeaderboard();
+                
+                closeMintModal();
+
+                // 尝试从合约刷新数据
+                try {
+                    await loadContractData();
+                } catch(e) {
+                    console.log('合约数据刷新跳过');
+                }
+
+            } catch (error) {
+                console.error('铸造失败:', error);
+                showToast('铸造失败: ' + (error.reason || error.message), 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '确认铸造';
+            }
+        }
+
+        // 加载我的NFT
+        async function loadMyNFTs() {
+            if (!currentAccount || !contract) {
+                document.getElementById('emptyCollection').style.display = 'block';
+                document.getElementById('myNftsGrid').innerHTML = '';
+                return;
+            }
+
+            try {
+                const [teamIds, balances] = await contract.getUserNFTs(currentAccount);
+                const grid = document.getElementById('myNftsGrid');
+                grid.innerHTML = '';
+
+                let hasNFT = false;
+                for (let i = 0; i < teamIds.length; i++) {
+                    const balance = parseInt(balances[i]);
+                    if (balance > 0) {
+                        hasNFT = true;
+                        const team = TEAMS.find(t => t.id === parseInt(teamIds[i]));
+                        if (team) {
+                            const card = document.createElement('div');
+                            card.className = 'nft-card';
+                            card.innerHTML = `
+                                <img src="${getFlagUrl(team.code)}" alt="${team.name}">
+                                <div class="flag-name">${team.name}</div>
+                                <div class="nft-count">x${balance}</div>
+                                <span class="nft-level level-group">小组赛级</span>
+                            `;
+                            grid.appendChild(card);
+                        }
+                    }
+                }
+
+                document.getElementById('emptyCollection').style.display = hasNFT ? 'none' : 'block';
+
+            } catch (error) {
+                console.error('加载NFT失败:', error);
+                document.getElementById('emptyCollection').style.display = 'block';
+            }
+        }
+
+        // 加载奖池数据
+        async function loadPoolData() {
+            if (!contract) return;
+
+            try {
+                const [pool, championId, claimEnabled] = await Promise.all([
+                    contract.prizePool(),
+                    contract.championTeamId(),
+                    contract.claimEnabled()
+                ]);
+
+                const poolStr = ethers.utils.formatEther(pool) + ' BNB';
+                document.getElementById('poolAmount').textContent = poolStr;
+
+                if (parseInt(championId) > 0) {
+                    const champion = TEAMS.find(t => t.id === parseInt(championId));
+                    if (champion) {
+                        document.getElementById('championName').textContent = champion.name;
+                        document.getElementById('championInfo').style.display = 'block';
+                    }
+                }
+
+                if (claimEnabled && currentAccount) {
+                    const claimable = await contract.getClaimableReward(currentAccount);
+                    if (claimable.gt(0)) {
+                        document.getElementById('claimableAmount').textContent = 
+                            ethers.utils.formatEther(claimable) + ' BNB';
+                        document.getElementById('claimSection').style.display = 'block';
+                    }
+                }
+
+            } catch (error) {
+                console.error('加载奖池数据失败:', error);
+            }
+        }
+
+        // 领取奖励
+        async function claimReward() {
+            if (!currentAccount || !contract) {
+                showToast('请先连接钱包', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('claimBtn');
+            btn.disabled = true;
+            btn.textContent = '领取中...';
+
+            try {
+                const tx = await contract.claimReward();
+                showToast('交易已提交，等待确认...', 'success');
+                await tx.wait();
+
+                showToast('奖励领取成功!', 'success');
+                document.getElementById('claimSection').style.display = 'none';
+
+            } catch (error) {
+                console.error('领取失败:', error);
+                showToast('领取失败: ' + (error.reason || error.message), 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '领取奖励';
+            }
+        }
+
+        // 更新排行榜
+        function updateLeaderboard() {
+            const sorted = [...TEAMS].sort((a, b) => 
+                (teamSupplies[b.id] || 0) - (teamSupplies[a.id] || 0)
+            ).slice(0, 10);
+
+            const container = document.getElementById('leaderboard');
+            container.innerHTML = '<div class="leaderboard-header">铸造热度 TOP 10</div>';
+
+            sorted.forEach((team, index) => {
+                const minted = teamSupplies[team.id] || 0;
+                const item = document.createElement('div');
+                item.className = 'leaderboard-item';
+                item.innerHTML = `
+                    <span class="leaderboard-rank">${index + 1}</span>
+                    <img class="leaderboard-flag" src="${getFlagUrl(team.code)}" alt="${team.name}">
+                    <span class="leaderboard-name">${team.name}</span>
+                    <span class="leaderboard-count">${minted.toLocaleString()}</span>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        // 格式化地址
+        function formatAddress(address) {
+            return address.slice(0, 6) + '...' + address.slice(-4);
+        }
+
+        // 显示Toast
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast show ${type}`;
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // 初始化筛选器
+        function initFilters() {
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    const filter = this.dataset.filter;
+                    const search = document.getElementById('searchInput').value;
+                    renderFlags(filter, search);
+                });
+            });
+
+            document.getElementById('searchInput').addEventListener('input', function() {
+                const filter = document.querySelector('.filter-btn.active').dataset.filter;
+                renderFlags(filter, this.value);
+            });
+        }
+
+        // 监听钱包事件
+        const walletForEvents = getWalletProvider();
+        if (walletForEvents) {
+            walletForEvents.on('accountsChanged', (accounts) => {
+                if (accounts.length > 0) {
+                    currentAccount = accounts[0];
+                    document.getElementById('connectBtn').textContent = formatAddress(currentAccount);
+                    loadContractData();
+                } else {
+                    currentAccount = null;
+                    document.getElementById('connectBtn').textContent = '连接 OKX 钱包';
+                    document.getElementById('connectBtn').classList.remove('connected');
+                }
+            });
+
+            walletForEvents.on('chainChanged', () => {
+                window.location.reload();
+            });
+        }
+
+        // 页面初始化
+        async function init() {
+            console.log('初始化开始, TEAMS数量:', TEAMS.length);
+            initFilters();
+            
+            // 初始渲染
+            TEAMS.forEach(team => {
+                teamSupplies[team.id] = 0;
+            });
+            renderFlags();
+            updateLeaderboard();
+            
+            // 从合约加载真实数据（使用只读provider）
+            await loadDataFromContract();
+
+            // 点击弹窗外部关闭
+            document.getElementById('mintModal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeMintModal();
+                }
+            });
+        }
+
+        // 确保DOM加载完成后执行
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    </script>
+</body>
+</html>
